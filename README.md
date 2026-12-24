@@ -1,6 +1,6 @@
-# Axonwall Specification Repository (`axonwall/spec`)
+# EluvixOS Specification Repository (`axonwall/spec`)
 
-This repository is the tamper-isolated **RepoSpec** specification repository for [`axonwall/axonwall`](https://github.com/axonwall/axonwall). It is mounted as a Git submodule at `.spec-repo` inside `axonwall/axonwall` and symlinked into the workspace root via Spec Kit (`SPEC.md`, `specs/`, and `.specify/memory/constitution.md`).
+This repository is the tamper-isolated **RepoSpec** specification repository for [`axonwall/axonwall`](https://github.com/Eluvixos/eluvixos). It is mounted as a Git submodule at `.spec-repo` inside `axonwall/axonwall` and symlinked into the workspace root via Spec Kit (`SPEC.md`, `specs/`, and `.specify/memory/constitution.md`).
 
 ## Layout
 
@@ -9,9 +9,9 @@ This repository is the tamper-isolated **RepoSpec** specification repository for
 ├── CODEOWNERS                                  # Independent maintainer review authority
 ├── GOVERNANCE.md                               # Branch protection & tamper-lock policy
 ├── constitution.md                             # Non-negotiable engineering & security invariants
-├── SPEC.md                                     # Top-level Axonwall system specification
+├── SPEC.md                                     # Top-level EluvixOS system specification
 └── specs/
-    ├── 001-baseline/spec.md                    # DesiredState, YAML sync & axonwallctl contract
+    ├── 001-baseline/spec.md                    # DesiredState, YAML sync & eluvixctl contract
     ├── 002-firewall-dataplane/spec.md          # Deterministic nftables, NAT, anti-lockout & eBPF
     ├── 003-hosted-edge-uki-fleet/spec.md       # Zero-Shell Hosted Edge UKI, mTLS & signed kexec
     ├── 004-identity-ha-k3s-storage/spec.md     # OpenLDAP, HA authority & OpenEBS ZFS RWO/RWX

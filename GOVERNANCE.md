@@ -1,6 +1,6 @@
-# Specification Repository Governance for Axonwall
+# Specification Repository Governance for EluvixOS
 
-This repository holds the authoritative specifications for **Axonwall** (`axonwall/axonwall`). Separating specifications from implementation code prevents AI reward-hacking (weakening `SPEC.md`, worked examples, or invariants to make failing code pass).
+This repository holds the authoritative specifications for **EluvixOS** (`axonwall/axonwall`). Separating specifications from implementation code prevents AI reward-hacking (weakening `SPEC.md`, worked examples, or invariants to make failing code pass).
 
 ## Access Controls & Branch Protection
 
@@ -12,7 +12,7 @@ This repository holds the authoritative specifications for **Axonwall** (`axonwa
    - Autonomous coding agents running in Code Mode MUST receive **read-only** access to this repository.
    - Only human maintainers and explicit Spec Mode workflows push commits to `axonwall/spec`.
 3. **Submodule & CI Enforcement**:
-   - `axonwall/axonwall` mounts this repository at `.spec-repo` via HTTPS (`https://github.com/axonwall/spec.git`) so CI runners can check out recursively without private deploy keys.
+   - `axonwall/axonwall` mounts this repository at `.spec-repo` via HTTPS (`https://github.com/Eluvixos/spec.git`) so CI runners can check out recursively without private deploy keys.
    - Maintainers push over SSH (`git -C .spec-repo remote set-url --push origin git@github.com:axonwall/spec.git`).
    - `.github/workflows/repospec-verify.yml` builds `axonwall/repospec` from source (`GIT_DEFAULT_HASH=sha256`), verifies locked SHA-256 digests and symlinks, checks remote ancestry against `origin/main`, executes `repospec-example` blocks, and enforces `repospec lint --strict`.
 
