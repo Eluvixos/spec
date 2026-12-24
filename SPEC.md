@@ -8,7 +8,7 @@ EluvixOS is a declarative Linux Next-Generation Firewall (NGFW), virtualization,
 
 | Package / App | Responsibility |
 | :--- | :--- |
-| `packages/axonwall_lib` (`@eluvixos/lib`) | Pure Zod schemas (`DesiredState`), plugin registry, and deterministic compilers (`nftables`, K3s, HA, OpenEBS, FRR, DNS/DHCP). |
+| `packages/eluvixos_lib` (`@eluvixos/lib`) | Pure Zod schemas (`DesiredState`), plugin registry, and deterministic compilers (`nftables`, K3s, HA, OpenEBS, FRR, DNS/DHCP). |
 | `apps/eluvixos-controller` | Fleet Hub mTLS/WebSocket server (`:2966`), `eluvixctl` CLI, MCP server, Ink TUI, and UKI `kexec` image proxy. |
 | `apps/axonwall` (`axonwall-ui`) | Next.js web console, RBAC/OIDC auth gateway, Headscale self-service invites, and OpenEBS ZFS/RWX storage management. |
 | `apps/eluvixd` | Privileged Go daemon managing netlink/nftables, eBPF/BPF-LSM guards, OpenLDAP (`cn=svc-eluvixd`), HA, and K3s/LDAPS auto-heal. |
@@ -97,6 +97,6 @@ HTTP status `200`.
 
 ## 5. Anti-Erosion & Module Boundaries
 
-- **Pure Schemas & Compilers (`packages/axonwall_lib`)**: Side-effect-free validation and config compilation; no privileged syscalls or shell execution.
+- **Pure Schemas & Compilers (`packages/eluvixos_lib`)**: Side-effect-free validation and config compilation; no privileged syscalls or shell execution.
 - **Control Plane (`apps/eluvixos-controller`, `apps/axonwall`)**: Authenticated HTTP/WebSocket/UI adapters delegating host mutations to `eluvixd`.
 - **Privileged Dataplane (`apps/eluvixd`, `apps/axonwall-satellite`)**: Enforce fail-closed startup guards (`EnsureLdapsK3sNftRule`, `EnsureDaemonLDAPBind`) and keep helper functions cohesive (target `<= 80` lines per new/refactored function).
