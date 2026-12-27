@@ -16,8 +16,9 @@ This repository is the tamper-isolated **RepoSpec** specification repository for
     ├── 003-hosted-edge-uki-fleet/spec.md       # Zero-Shell Hosted Edge UKI, mTLS & signed kexec
     ├── 004-identity-ha-k3s-storage/spec.md     # OpenLDAP, HA authority & OpenEBS ZFS RWO/RWX
     ├── 005-uki-threat-harvester/spec.md        # Opt-in Edge UKI eBPF Threat Harvester plugin
-    ├── 006-axonwall-uki-api-and-studio/spec.md  # UKI API & Studio contract
-    └── 007-vault-proxmox-backup/spec.md        # Dual-protocol PBS & S3 vault contract
+    ├── 006-axonwall-uki-api-and-studio/spec.md   # UKI API, v0.30.1 pin & Studio contract
+    ├── 007-vault-proxmox-backup/spec.md          # Dual-protocol PBS & S3 vault contract
+    └── 008-three-pillar-sovereign-ai/spec.md     # Three-Pillar Brain (:3590/:3591) & Router (:3588)
 ```
 
 ## Evolution Workflow (Spec Mode → Code Mode)

@@ -24,10 +24,10 @@ To prepare a clean architectural split between **EluvixOS Proper** (the self-con
   - `CompanionSupervisor` exposes `Manifest()` and `StatusList()` returning every embedded service declared in `/etc/eluvixos/uki-manifest.json` together with its live `running` state.
   - `GET /api/v1/manifest` returns the embedded manifest (SKU, arch, version, features, plugins, binaries with SHA-256, services).
   - `GET /api/v1/companions` lists live companion status; `POST /api/v1/companions` applies `{ "enable": [...], "disable": [...] }` strictly against validated zero-shell paths under `/usr/bin/` or `/usr/libexec/axonwall/`.
-- **FR-004 (Compliant Ecosystem OS Configurator & Axonwall Studio)**:
-  - `packages/axonwall_lib/src/uki-api/index.ts` (exported as `@eluvixos/lib/uki-api`) provides Zod schemas (`UkiDesiredConfigSchema`, `UkiPortForwardRuleSchema`, `UkiFilterRuleSchema`, `UkiTunnelRequestSchema`) and `translateDesiredStateToUkiConfig(state, options)`.
-  - `apps/eluvixos-controller` provides `requestDirectUkiApi` (`src/uki-client.ts`), admin-authenticated `POST /api/v1/fleet/uki-api` (routing either by `satelliteId` over `UKI_API_REQUEST` or by `targetUrl` over HTTPS/mTLS), and CLI subcommand `eluvixctl uki`.
-  - **Axonwall Studio** unifies `/system/kernel` (host kernel hardening) and `/fleet/uki-builder` (custom UKI builder supporting `extraBinaries`, `extraFiles`, `extraServices`, plus the live **UKI API Configurator** tab backed by RBAC-guarded `/api/fleet/uki-api`).
+- **FR-004 (Compliant Ecosystem OS Configurator, Studio & `v0.30.1` Version Pin)**:
+  - `packages/eluvixos_lib/src/uki-api/index.ts` (exported as `@eluvixos/lib/uki-api`) provides Zod schemas (`UkiDesiredConfigSchema`, `UkiPortForwardRuleSchema`, `UkiFilterRuleSchema`, `UkiTunnelRequestSchema`) and `translateDesiredStateToUkiConfig(state, options)`.
+  - `apps/eluvixos-controller` (paired with `eluvixd` over `/run/eluvixos/agent-api.sock`) provides `requestDirectUkiApi` (`src/uki-client.ts`), admin-authenticated `POST /api/v1/fleet/uki-api` (routing either by `satelliteId` over `UKI_API_REQUEST` or by `targetUrl` over HTTPS/mTLS), and CLI subcommand `eluvixctl uki`, resolving UKI release artifacts strictly from `/etc/eluvixos/uki-version` (`AXONWALL_UKI_VERSION = 0.30.1`).
+  - **Axonwall Studio** in `apps/eluvixos` (`eluvixos-ui`) unifies `/system/kernel` (host kernel hardening) and `/fleet/uki-builder` (custom UKI builder supporting `extraBinaries`, `extraFiles`, `extraServices`, plus the live **UKI API Configurator** tab backed by RBAC-guarded `/api/fleet/uki-api`).
 
 ## Worked Input/Output Examples
 
@@ -92,6 +92,6 @@ HTTP status `200`.
 
 ## Anti-Erosion & Module Boundaries
 
-- **EluvixOS Proper (`apps/axonwall-satellite` + `packaging/edge-uki`)**: Zero Node.js/TypeScript runtime dependency, `CGO_ENABLED=0`, cohesive helpers (`<= 80` lines) across `engine/uki_config.go`, `engine/uki_openapi.go`, `engine/uki_api.go`, and `engine/companions.go`.
-- **Ecosystem OS Library (`packages/axonwall_lib/src/uki-api`)**: Pure Zod schemas and `DesiredState` → `UkiDesiredConfig` translation with zero syscalls or shell execution.
-- **Control Plane & UI (`apps/eluvixos-controller`, `apps/axonwall`)**: Authenticated proxies and **Axonwall Studio** UI talking to the UKI exclusively through the documented API contract.
+- **Axonwall UKI Proper (`axonwall-satellite` pinned at `AXONWALL_UKI_VERSION` `0.30.1` + `packaging/edge-uki`)**: Zero Node.js/TypeScript runtime dependency, `CGO_ENABLED=0`, cohesive helpers (`<= 80` lines) across `engine/uki_config.go`, `engine/uki_openapi.go`, `engine/uki_api.go`, and `engine/companions.go`.
+- **Ecosystem OS Library (`packages/eluvixos_lib/src/uki-api`)**: Pure Zod schemas and `DesiredState` → `UkiDesiredConfig` translation with zero syscalls or shell execution.
+- **Control Plane & UI (`apps/eluvixos-controller`, `apps/eluvixos`)**: Authenticated proxies and **Axonwall Studio** UI talking to the UKI exclusively through the documented OpenAPI v1 contract.

@@ -13,6 +13,7 @@ EluvixOS Edge appliances (e.g., `edge-01`, `edge-02`) run as **Zero-Shell Unifie
   - Release workflows publish direct `.efi.sig` signatures over raw `.efi` bytes (alongside `.efi.sha256.sig`), verified by `axonwall-satellite` against `/etc/eluvixos/certs/release-signing.pub`.
   - Release UKI builds pass `--kexec-sign-cert` and `--kexec-sign-key` (`AXONWALL_UKI_SIGNING_CERT` / `AXONWALL_UKI_SIGNING_KEY`) into `packaging/edge-uki/build-edge-uki.sh` so `CONFIG_SYSTEM_TRUSTED_KEYS` trusts the `sbsign` PE/COFF Authenticode signature under `CONFIG_KEXEC_SIG_FORCE=y`.
 - **FR-005 (Atomic A/B ESP Slot Commit)**: `persistEsp: true` stages the replacement UKI on the inactive ESP slot without overwriting `BOOTX64.EFI` until the new kernel reconnects over mTLS and receives `COMMIT_UKI_SLOT`.
+- **FR-006 (Single-Source `AXONWALL_UKI_VERSION` `v0.30.1` Pinning)**: Because Zero-Shell Edge UKIs (`axonwall-satellite`) ship on a decoupled Proper release cadence (`v0.30.1`) independent of the EluvixOS host SemVer (`v0.34.2+`), `AXONWALL_UKI_VERSION` (`0.30.1`) MUST be installed to `/etc/eluvixos/uki-version` (excluded from Debian `conffiles` so package upgrades overwrite stale pins) and mirrored by `DefaultAxonwallUkiVersion = "0.30.1"` in `apps/eluvixd/engine/fleet_pairing.go` and `axonwall-install`.
 
 ## Worked Input/Output Examples
 
@@ -49,9 +50,10 @@ HTTP status `400`.
 - Requests to `/api/v1/fleet/kexec/image` with path-traversal or non-hex `sha256` parameters MUST return HTTP `400` without touching the filesystem.
 - Unsigned or mismatched `.efi` binaries MUST be rejected by `axonwall-satellite` (`RSA release signature verification failed`) and by the running kernel (`kexec_file_load failed: no data available`).
 - Missing `.efi` files in `/var/lib/eluvixos/kexec-cache/` return HTTP `404`.
+- Bumping the EluvixOS appliance `VERSION` (`v0.34.2+`) without a new Edge UKI release MUST keep resolving `v0.30.1` UKI assets via `/etc/eluvixos/uki-version` (falling back cleanly to `DefaultAxonwallUkiVersion` if unreadable) rather than requesting non-existent `v0.34.x` `.efi` URLs.
 
 ## Anti-Erosion & Module Boundaries
 
-- Hub orchestration and proxy endpoints live in `apps/eluvixos-controller/src/index.ts`.
-- Satellite signature verification, ESP A/B staging, and `kexec_file_load` live in `apps/axonwall-satellite/engine/{kexec.go,esp_slot.go,subordinate_heal.go}`.
+- Hub orchestration, `/etc/eluvixos/uki-version` resolution, and proxy endpoints live in `apps/eluvixos-controller/src/index.ts` and `apps/eluvixd/engine/fleet_pairing.go` (`AXONWALL_UKI_VERSION` at repo root).
+- Satellite signature verification, ESP A/B staging, and `kexec_file_load` live in the standalone `axonwall-satellite` Proper UKI repository (`engine/{kexec.go,esp_slot.go,subordinate_heal.go}`).
 - Release signing lives in `.github/workflows/build-iso.yml` and `packaging/edge-uki/build-edge-uki.sh`.

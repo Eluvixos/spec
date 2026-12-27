@@ -10,7 +10,7 @@ The **EluvixOS Blackbox** (`ebpf-threat-harvester`) captures correlated Ring-0 w
 ## Functional Requirements
 
 - **FR-001 (First-Class Plugin Registration & Opt-In Build Composition)**:
-  - `ebpf-threat-harvester` in `packages/axonwall_lib/src/plugins/index.ts` declares UKI compatibility (`edgeUkiSupported: true`, kernel feature fragment `threat-harvester.config`, Go build tag `threat_harvester`).
+  - `ebpf-threat-harvester` in `packages/eluvixos_lib/src/plugins/index.ts` declares UKI compatibility (`edgeUkiSupported: true`, kernel feature fragment `threat-harvester.config`, Go build tag `threat_harvester`, pinned against `/etc/eluvixos/uki-version` `0.30.1`).
   - `packaging/edge-uki/build-edge-uki.sh` accepts `ebpf-threat-harvester` via `--recipe-json` (`pluginIds: ["ebpf-threat-harvester"]`) or `--with-plugin ebpf-threat-harvester`, merges `packaging/edge-uki/profiles/features/threat-harvester.config` (`CONFIG_NET_CLS_ACT=y`, `CONFIG_NET_SCHED=y`), compiles `axonwall-satellite` with `CGO_ENABLED=0` and `-tags threat_harvester`, and records `"ebpf-threat-harvester"` in `/etc/eluvixos/uki-manifest.json`.
   - When omitted from the recipe, `axonwall-satellite` compiles without `-tags threat_harvester` and embeds zero harvester eBPF bytecode (`0` extra runtime memory).
 - **FR-002 (Capability Advertisement & mTLS Config Sync)**:
@@ -20,8 +20,8 @@ The **EluvixOS Blackbox** (`ebpf-threat-harvester`) captures correlated Ring-0 w
   - On opted-in UKIs, `axonwall-satellite` attaches the pure-Go `cilium/ebpf` TCX wire-flow (and optional `execve`/`memfd_create` tracepoint) probes, buffering ringbuf events in a bounded drop-oldest ring (`maxBufferedEvents`, default `4096`) so burst traffic or hub disconnects cannot OOM the initramfs.
   - Batched events ship over the existing mTLS WebSocket as `HARVESTER_EVENTS` messages; zero JSONL/Parquet corpora are written to UKI local storage.
 - **FR-004 (Host Ingestion, Attribution & UI/CLI Parity)**:
-  - `eluvixos-controller` validates `HARVESTER_EVENTS` against the mTLS-authenticated `satelliteId` (enforcing payload size and rate caps) and forwards them to `eluvixd` (`POST /v1/security/threat-harvester/ingest-satellite`), tagging every episode with `satelliteId` and `site`.
-  - `eluvixd` runs causal episode correlation, PII scrubbing, ZFS/Btrfs JSONL + Parquet persistence, `eluvixctl harvester`, and `/security/threat-harvester` in the Web UI.
+  - `eluvixos-controller` validates `HARVESTER_EVENTS` against the mTLS-authenticated `satelliteId` (enforcing payload size and rate caps) and forwards them over `/run/eluvixos/agent-api.sock` to `eluvixd` (`POST /v1/security/threat-harvester/ingest-satellite`), tagging every episode with `satelliteId` and `site`.
+  - `eluvixd` runs causal episode correlation (recognizing control-plane daemons `eluvixd`, `eluvix`, and `eluvix-brain`), PII scrubbing, ZFS/Btrfs JSONL + Parquet persistence under `/var/lib/eluvixos` (with optional `beaver` edition Loki/S3 log-archive export), `eluvixctl harvester`, and `/security/threat-harvester` in `apps/eluvixos`.
 - **FR-005 (Graceful Degradation on Slim UKIs)**:
   - Enabling `threatHarvester` for a UKI built *without* `ebpf-threat-harvester` surfaces `harvesterSupported: false` in `/api/v1/fleet/subordinate/diagnose` without affecting `SYNC_NFTABLES` or `healthy` dataplane status.
 
@@ -83,6 +83,6 @@ HTTP status `401`.
 
 ## Anti-Erosion & Module Boundaries
 
-- Plugin metadata & UKI manifest schema live in `packages/axonwall_lib/src/plugins/index.ts` and `packages/axonwall_lib/src/schemas/index.ts`.
-- Optional sensor build lives behind Go build tag `threat_harvester` in `apps/axonwall-satellite/engine/` (reusing the embedded `cilium/ebpf` bytecode from `apps/eluvixd/ebpf/threat_harvester.c`).
+- Plugin metadata & UKI manifest schema live in `packages/eluvixos_lib/src/plugins/index.ts` and `packages/eluvixos_lib/src/schemas/index.ts`.
+- Optional sensor build lives behind Go build tag `threat_harvester` in `axonwall-satellite` (`v0.30.1`, reusing the `cilium/ebpf` bytecode contract from `apps/eluvixd/ebpf/threat_harvester.c`).
 - Hub routing lives in `apps/eluvixos-controller/src/index.ts`; correlation, scrubbing, and storage remain exclusively in `apps/eluvixd/engine/threat_harvester.go` (target `<= 80` lines per helper).

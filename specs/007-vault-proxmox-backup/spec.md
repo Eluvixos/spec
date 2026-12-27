@@ -30,10 +30,53 @@ Three coordinated capabilities deliver this contract:
 ## 2. Security & Packaging Invariants
 
 - All scripts under `packaging/vault/` must remain POSIX `#!/bin/sh` (`sh -n` clean) with no `mktemp` suffixes after `XXXXXX`.
-- `packaging/debian/build-deb.sh` must not add `proxmox-backup-server` to `PKG_DEPENDS`.
+- `packaging/debian/build-deb.sh` and `packaging/debian/postinst` gate installation via `/etc/eluvixos/edition` across all five mutually exclusive `.deb` editions (`eluvixos`, `eluvixos-beaver` centralized TLS syslog/Loki/S3 log server, `eluvixos-minimal`, `eluvixos-vault`, and `eluvixos-k3s-storage`) and must not add `proxmox-backup-server` to `PKG_DEPENDS`.
 - `packaging/iso/config/includes.chroot/usr/local/bin/axonwall-install` and `packaging/alpine/overlay/usr/local/bin/axonwall-install` must remain byte-for-byte identical.
 - `packaging/vault/preseed-vault.cfg` and `packaging/vault/preseed-vault-binary.cfg` must maintain identical package and enabled-service lists.
 - `axonwall-vault-status` reports all active planes (`backups` WORM bucket, optional `pbs-chunks` bucket, optional `:8007` PBS auth ID & fingerprint, ZFS hold count) without printing any secret key.
+
+## 3. Worked Input/Output Examples
+
+### Example 1: Reject PBS Bucket Colliding With WORM Bucket
+**Input / Command:**
+```bash
+VAULT_BUCKET=backups axonwall-vault-provision --ensure --pbs-bucket backups
+```
+**Expected Output:**
+```text
+VAULT_PBS_S3_BUCKET ('backups') must differ from WORM VAULT_BUCKET ('backups')
+```
+Exit code: `2`.
+
+### Example 2: Provision Dual S3 Buckets With Cross-Bucket Isolation
+**Input / Command:**
+```bash
+axonwall-vault-provision --ensure --pbs-bucket pbs-chunks
+```
+**Expected Output:**
+- Creates `backups` with `ObjectLockEnabled=Enabled` (`COMPLIANCE`, `30d`) and `pbs-chunks` without Object Lock.
+- Verifies writer WORM probes `1–4`, PBS bucket probes `P1–P3` (`PUT`/`GET`/`DELETE`), and cross-bucket isolation probe `P4` (`HTTP 403` against `backups`).
+- Atomically writes `/etc/eluvixos/vault-pbs-s3.env` (`0600`). Exit code: `0`.
+
+### Example 3: Embedded PBS Verify Fails Closed on Over-Privileged Token
+**Input / Command:**
+```bash
+axonwall-vault-pbs --verify
+```
+**Expected Output:**
+When `proxmox-backup-manager user permissions 'pve-writer@pbs!ingest' --path /datastore/vault` contains `Datastore.Prune`:
+```text
+pbs token pve-writer@pbs!ingest is over-privileged (contains forbidden Datastore.Prune/Modify or Sys.*)
+```
+Exit code: `1`.
+
+### Example 4: ZFS WORM Hold Retention Enforcement
+**Input / Command:**
+```bash
+VAULT_RETENTION_DAYS=30 axonwall-vault-zfs-hold --run
+```
+**Expected Output:**
+Creates today's recursive snapshot `vaultdata@vault-worm-YYYYMMDD` with hold `eluvixos_worm`, retains snapshots within 30 days, and releases `eluvixos_worm` before destroying expired snapshots (`> 30` days). Exit code: `0`.
 
 ## 4. Edge & Error Cases
 
@@ -53,33 +96,3 @@ Three coordinated capabilities deliver this contract:
   - `axonwall-vault-pbs` owns the Proxmox Backup Server daemon, datastore, TLS sync, append-only token/ACL, and dynamic `@pbs_ports` (`:8007`) nftables gate.
   - `axonwall-vault-zfs-hold` owns kernel-enforced ZFS snapshots and `eluvixos_worm` holds.
   - `axonwall-vault-status` is strictly read-only and never prints secret values.
-
-## 3. Worked Input/Output Examples
-
-
-### Example 1: Reject PBS bucket colliding with WORM bucket
-- **Input**: `axonwall-vault-provision --ensure --pbs-bucket backups` (with `VAULT_BUCKET=backups`)
-- **Output (stderr)**: `VAULT_PBS_S3_BUCKET ('backups') must differ from WORM VAULT_BUCKET ('backups')`
-- **Exit code**: `2`
-
-### Example 2: Provision dual S3 buckets with cross-bucket isolation
-- **Input**: `axonwall-vault-provision --ensure --pbs-bucket pbs-chunks`
-- **Output (stdout)**:
-  - Creates `backups` with `ObjectLockEnabled=Enabled` (`COMPLIANCE`, `30d`).
-  - Creates `pbs-chunks` without Object Lock.
-  - Verifies writer WORM probes `1–4`, PBS bucket probes `P1–P3` (`PUT`/`GET`/`DELETE`), and cross-bucket isolation probe `P4` (`HTTP 403` against `backups`).
-  - Writes `/etc/eluvixos/vault-pbs-s3.env` (`0600`).
-- **Exit code**: `0`
-
-### Example 3: Embedded PBS verify fails closed on over-privileged token
-- **Input**: `axonwall-vault-pbs --verify` when `proxmox-backup-manager user permissions 'pve-writer@pbs!ingest' --path /datastore/vault` returns `Datastore.Prune`
-- **Output (stderr)**: `pbs token pve-writer@pbs!ingest is over-privileged (contains forbidden Datastore.Prune/Modify or Sys.*)`
-- **Exit code**: `1`
-
-### Example 4: ZFS WORM hold retention enforcement
-- **Input**: `axonwall-vault-zfs-hold --run` with `VAULT_RETENTION_DAYS=30`, existing snapshots aged 10 days and 35 days
-- **Output**:
-  - Creates today's recursive snapshot `vaultdata@vault-worm-YYYYMMDD` with hold `eluvixos_worm`.
-  - Retains the 10-day-old snapshot untouched.
-  - Releases `eluvixos_worm` and destroys the 35-day-old snapshot.
-- **Exit code**: `0`
